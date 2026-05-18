@@ -62,6 +62,10 @@ public class LimanArayuz extends Application {
         ekleBox.setPadding(new Insets(5));
         ekleBox.setStyle("-fx-border-color: #aaa; -fx-border-radius: 4; -fx-padding: 8;");
 
+        // TextArea kalan tüm alanı kaplar
+        VBox.setVgrow(log, Priority.ALWAYS);
+        log.setMaxHeight(Double.MAX_VALUE);
+
         VBox root = new VBox(10, btnSimule, ekleBox, log);
         root.setPadding(new Insets(10));
 
