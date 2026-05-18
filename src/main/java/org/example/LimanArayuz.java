@@ -193,8 +193,16 @@ public class LimanArayuz extends Application {
                     boolean kural2    = saatGeldi && (f.alt.size() == 5 || f.ust.size() == 5);
 
                     if (erkenKalkis || kural1 || kural2) {
-                        // Gerçekleşen kalkış = feribota SON BİNEN aracın gişe saati
-                        f.gercekKalkis = sonBinenGiseSaati;
+                        if (erkenKalkis) {
+                            // Her iki kat %100 dolu → erken kalkış
+                            // Gerçekleşen kalkış = son binen aracın gişe saati
+                            f.gercekKalkis = sonBinenGiseSaati;
+                        } else {
+                            // Kural 1 veya Kural 2 → kalkış saati beklendi
+                            // Tam zamanında: max(sonBinen=09.20, rKalkis=10.00) = 10.00
+                            // Gecikmeli    : max(sonBinen=14.15, rKalkis=14.00) = 14.15
+                            f.gercekKalkis = Math.max(sonBinenGiseSaati, f.rKalkis);
+                        }
                         raporla(f);
                         suankiZaman = Math.max(suankiZaman, f.gercekKalkis);
                         gemiRihtimda = false;
