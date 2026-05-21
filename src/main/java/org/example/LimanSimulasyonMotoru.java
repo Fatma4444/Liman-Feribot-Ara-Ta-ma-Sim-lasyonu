@@ -15,14 +15,6 @@ public class LimanSimulasyonMotoru {
         this.tumAraclar = new ArrayList<>();
     }
 
-    public HashTable getHashTable() {
-        return ht;
-    }
-
-    public List<Arac> getTumAraclar() {
-        return tumAraclar;
-    }
-
     public void temizle() {
         tumAraclar.clear();
         ht = new HashTable();
