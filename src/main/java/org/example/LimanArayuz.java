@@ -11,17 +11,15 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
-import java.io.*;
-import java.util.*;
-
 public class LimanArayuz extends Application {
 
     private TextArea log = new TextArea();
-    private HashTable ht = new HashTable();
-    private List<Arac> tumAraclar = new ArrayList<>();
+    private LimanSimulasyonMotoru motor;
 
     @Override
     public void start(Stage stage) {
+        // Motoru ilklendiriyoruz ve log alanına yazma görevini bağlıyoruz
+        motor = new LimanSimulasyonMotoru(mesaj -> log.appendText(mesaj));
 
         Canvas seaCanvas = new Canvas(1100, 820);
 
@@ -89,17 +87,17 @@ public class LimanArayuz extends Application {
             int tip = cbTip.getSelectionModel().getSelectedIndex() + 1;
 
             if (plaka.isEmpty() || saatStr.isEmpty()) {
-                goster("HATA: Plaka ve saat boş bırakılamaz!\n");
+                log.appendText("HATA: Plaka ve saat boş bırakılamaz!\n");
                 return;
             }
 
             try {
                 double saat = Double.parseDouble(saatStr);
-                aracEkle(plaka, saat, tip);
+                motor.aracEkle(plaka, saat, tip);
                 tfPlaka.clear();
                 tfSaat.clear();
             } catch (NumberFormatException ex) {
-                goster("HATA: Geçersiz saat formatı!\n");
+                log.appendText("HATA: Geçersiz saat formatı!\n");
             }
         });
 
@@ -136,7 +134,10 @@ public class LimanArayuz extends Application {
             -fx-background-radius: 12;
             -fx-cursor: hand;
         """);
-        btnSimule.setOnAction(e -> calistir());
+        btnSimule.setOnAction(e -> {
+            log.clear();
+            motor.calistir();
+        });
 
         Label raporTitle = new Label("OPERASYON SONUÇ RAPORU");
         raporTitle.setStyle("""
@@ -258,252 +259,6 @@ public class LimanArayuz extends Application {
         gc.setStroke(Color.rgb(255, 255, 255, 0.55));
         gc.setLineWidth(1.5);
         gc.strokeLine(w - 250, shipY - 110, w - 180, shipY - 60);
-    }
-
-    private void aracEkle(String plaka, double saat, int tip) {
-        if (ht.plakaVarMi(plaka)) {
-            goster(">>> UYARI: " + plaka + " plakalı araç sistemde ZATEN KAYITLI. Tekrar eklenemez.\n");
-            return;
-        }
-
-        ht.ekle(plaka);
-        tumAraclar.add(new Arac(plaka, saat, tip));
-
-        try (FileWriter fw = new FileWriter("Arac.txt", true);
-             BufferedWriter bw = new BufferedWriter(fw)) {
-
-            bw.newLine();
-            bw.write("*-*-" + plaka + "-" + String.format("%.2f", saat) + "-" + tip);
-
-        } catch (IOException ex) {
-            goster("HATA: Arac.txt dosyasına yazılamadı: " + ex.getMessage() + "\n");
-            return;
-        }
-
-        goster(">>> " + plaka + " plakalı araç sisteme EKLENDİ ve Arac.txt güncellendi.\n");
-    }
-
-    private void calistir() {
-        try {
-            log.clear();
-            tumAraclar.clear();
-            ht = new HashTable();
-
-            Queue<Feribot> feribotKuyrugu = new Queue<>();
-
-            Scanner sA = new Scanner(new File("Arac.txt"));
-
-            while (sA.hasNextLine()) {
-                String line = sA.nextLine().trim();
-                if (line.isEmpty()) continue;
-
-                String[] p = line.split("-");
-                if (p.length < 5) continue;
-
-                String plaka = p[2];
-                double giseSaati = Double.parseDouble(p[3]);
-                int tip = Integer.parseInt(p[4]);
-
-                if (!ht.plakaVarMi(plaka)) {
-                    ht.ekle(plaka);
-                    tumAraclar.add(new Arac(plaka, giseSaati, tip));
-                }
-            }
-
-            tumAraclar.sort(Comparator.comparingDouble(a -> a.giseSaati));
-
-            for (int i = 0; i < tumAraclar.size(); i++) {
-                tumAraclar.get(i).aracNo = i + 1;
-            }
-
-            Scanner sF = new Scanner(new File("Feribot.txt"));
-
-            while (sF.hasNextLine()) {
-                String line = sF.nextLine().trim();
-                if (line.isEmpty()) continue;
-
-                String[] p = line.split("-");
-                if (p.length < 4) continue;
-
-                Feribot f = new Feribot(
-                        p[0],
-                        Integer.parseInt(p[1]),
-                        Double.parseDouble(p[2]),
-                        Double.parseDouble(p[3])
-                );
-
-                feribotKuyrugu.enqueue(f);
-            }
-
-            double suankiZaman = 0;
-            int aracIdx = 0;
-
-            Queue<Arac> bekleyen1 = new Queue<>();
-            Queue<Arac> bekleyen2 = new Queue<>();
-
-            goster("========== SİMÜLASYON BAŞLADI ==========\n\n");
-
-            while (!feribotKuyrugu.isEmpty()) {
-                Feribot f = feribotKuyrugu.dequeue();
-
-                suankiZaman = Math.max(suankiZaman, f.rGirisSaati);
-
-                double sonBinenGiseSaati = 0;
-                boolean gemiRihtimda = true;
-
-                while (gemiRihtimda) {
-
-                    while (aracIdx < tumAraclar.size()
-                            && tumAraclar.get(aracIdx).giseSaati <= suankiZaman) {
-
-                        Arac a = tumAraclar.get(aracIdx++);
-
-                        if (a.aracNo % 2 != 0) {
-                            bekleyen1.enqueue(a);
-                        } else {
-                            bekleyen2.enqueue(a);
-                        }
-                    }
-
-                    boolean yuklemeOldu = false;
-
-                    if (!bekleyen1.isEmpty() && yukleDene(f, bekleyen1.peek())) {
-                        Arac yuklenen = bekleyen1.dequeue();
-                        yuklenen.seferNo = f.seferNo;
-                        sonBinenGiseSaati = yuklenen.giseSaati;
-                        yuklemeOldu = true;
-                    }
-
-                    if (!bekleyen2.isEmpty() && yukleDene(f, bekleyen2.peek())) {
-                        Arac yuklenen = bekleyen2.dequeue();
-                        yuklenen.seferNo = f.seferNo;
-                        sonBinenGiseSaati = Math.max(sonBinenGiseSaati, yuklenen.giseSaati);
-                        yuklemeOldu = true;
-                    }
-
-                    boolean erkenKalkis = (f.alt.size() == 5 && f.ust.size() == 5);
-                    boolean saatGeldi = (suankiZaman >= f.rKalkis);
-                    boolean kural1 = saatGeldi && (f.alt.size() >= 3 && f.ust.size() >= 3);
-                    boolean kural2 = saatGeldi && (f.alt.size() == 5 || f.ust.size() == 5);
-
-                    if (erkenKalkis || kural1 || kural2) {
-
-                        if (erkenKalkis) {
-                            f.gercekKalkis = sonBinenGiseSaati;
-                        } else {
-                            f.gercekKalkis = Math.max(sonBinenGiseSaati, f.rKalkis);
-                        }
-
-                        raporla(f);
-                        suankiZaman = Math.max(suankiZaman, f.gercekKalkis);
-                        gemiRihtimda = false;
-
-                    } else if (!yuklemeOldu) {
-
-                        if (aracIdx < tumAraclar.size()) {
-                            double sonrakiAracSaati = tumAraclar.get(aracIdx).giseSaati;
-
-                            if (suankiZaman < f.rKalkis) {
-                                suankiZaman = Math.min(sonrakiAracSaati, f.rKalkis);
-                            } else {
-                                suankiZaman = sonrakiAracSaati;
-                            }
-
-                        } else {
-
-                            if (suankiZaman < f.rKalkis) {
-                                suankiZaman = f.rKalkis;
-                            } else {
-                                f.gercekKalkis = sonBinenGiseSaati;
-                                raporla(f);
-                                suankiZaman = Math.max(suankiZaman, f.gercekKalkis);
-                                gemiRihtimda = false;
-                            }
-                        }
-                    }
-                }
-            }
-
-        } catch (Exception ex) {
-            goster("Hata: " + ex.getMessage() + "\n");
-            ex.printStackTrace();
-        }
-    }
-
-    private boolean yukleDene(Feribot f, Arac a) {
-
-        if (a.tip == 1 && f.alt.size() < 5) {
-            f.alt.push(a);
-            return true;
-        }
-
-        if (a.tip == 2 && f.ust.size() < 5) {
-            f.ust.push(a);
-            return true;
-        }
-
-        return false;
-    }
-
-    private void raporla(Feribot f) {
-        double gecikme = Math.max(0, f.gercekKalkis - f.rKalkis);
-
-        goster(String.format("Sefer No = %s%n", f.seferNo));
-        goster(String.format("Feribot No = %d%n", f.fNo));
-        goster(String.format("Kalkış Saati = %05.2f%n", f.rKalkis));
-        goster(String.format("Gerçekleşen Kalkış Saati = %05.2f%n", f.gercekKalkis));
-        goster(String.format("Gecikme Süresi = %05.2f%n%n", gecikme));
-
-        goster("Giriş Kat Araç Bilgileri\n");
-
-        List<Arac> altListe = stackToList(f.alt);
-
-        if (altListe.isEmpty()) {
-            goster("....\n\n");
-        } else {
-            for (int i = 0; i < altListe.size(); i++) {
-                goster(String.format("%d Nolu Alan = %s%n", (i + 1), altListe.get(i).plaka));
-            }
-            goster("....\n\n");
-        }
-
-        goster("Üst Kat Araç Bilgileri\n");
-
-        List<Arac> ustListe = stackToList(f.ust);
-
-        if (ustListe.isEmpty()) {
-            goster("....\n\n");
-        } else {
-            for (int i = 0; i < ustListe.size(); i++) {
-                goster(String.format("%d Nolu Alan = %s%n", (i + 1), ustListe.get(i).plaka));
-            }
-            goster("....\n\n");
-        }
-
-        goster("--------------------------------------------------\n\n");
-    }
-
-    private List<Arac> stackToList(Stack<Arac> s) {
-
-        List<Arac> list = new ArrayList<>();
-        Stack<Arac> gecici = new Stack<>(100);
-
-        while (!s.isEmpty()) {
-            Arac a = s.pop();
-            list.add(a);
-            gecici.push(a);
-        }
-
-        while (!gecici.isEmpty()) {
-            s.push(gecici.pop());
-        }
-
-        Collections.reverse(list);
-        return list;
-    }
-
-    private void goster(String mesaj) {
-        log.appendText(mesaj);
     }
 
     public static void main(String[] args) {
