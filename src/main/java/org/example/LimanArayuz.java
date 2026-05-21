@@ -13,29 +13,29 @@ import javafx.stage.Stage;
 
 public class LimanArayuz extends Application {
 
-    private TextArea log = new TextArea();
+    private TextArea gunlukAlani = new TextArea();
     private LimanSimulasyonMotoru motor;
 
     @Override
-    public void start(Stage stage) {
-        // Motoru ilklendiriyoruz ve log alanına yazma görevini bağlıyoruz
-        motor = new LimanSimulasyonMotoru(mesaj -> log.appendText(mesaj));
+    public void start(Stage sahne) {
+        // Motoru ilklendiriyoruz ve günlük alanına yazma görevini bağlıyoruz
+        motor = new LimanSimulasyonMotoru(mesaj -> gunlukAlani.appendText(mesaj));
 
-        Canvas seaCanvas = new Canvas(1100, 820);
+        Canvas denizTuvali = new Canvas(1100, 820);
 
-        AnimationTimer seaAnimation = new AnimationTimer() {
-            double t = 0;
+        AnimationTimer denizAnimasyonu = new AnimationTimer() {
+            double zaman = 0;
 
             @Override
-            public void handle(long now) {
-                t += 0.035;
-                drawSea(seaCanvas, t);
+            public void handle(long simdi) {
+                zaman += 0.035;
+                denizCiz(denizTuvali, zaman);
             }
         };
-        seaAnimation.start();
+        denizAnimasyonu.start();
 
-        log.setEditable(false);
-        log.setStyle("""
+        gunlukAlani.setEditable(false);
+        gunlukAlani.setStyle("""
             -fx-font-family: 'Consolas';
             -fx-font-size: 13px;
             -fx-control-inner-background: rgba(2,6,23,0.72);
@@ -45,34 +45,34 @@ public class LimanArayuz extends Application {
             -fx-background-radius: 10;
         """);
 
-        Label title = new Label("YENİ ARAÇ KAYDI");
-        title.setStyle("""
+        Label baslik = new Label("YENİ ARAÇ KAYDI");
+        baslik.setStyle("""
             -fx-text-fill: white;
             -fx-font-size: 20px;
             -fx-font-weight: bold;
         """);
 
-        Label lblPlaka = new Label("Plaka");
-        Label lblSaat = new Label("Gişe Saati");
-        Label lblTip = new Label("Araç Tipi");
+        Label etiketPlaka = new Label("Plaka");
+        Label etiketSaat = new Label("Gişe Saati");
+        Label etiketTip = new Label("Araç Tipi");
 
-        lblPlaka.setStyle("-fx-text-fill: white;");
-        lblSaat.setStyle("-fx-text-fill: white;");
-        lblTip.setStyle("-fx-text-fill: white;");
+        etiketPlaka.setStyle("-fx-text-fill: white;");
+        etiketSaat.setStyle("-fx-text-fill: white;");
+        etiketTip.setStyle("-fx-text-fill: white;");
 
-        TextField tfPlaka = new TextField();
-        tfPlaka.setPromptText("Örn: 34ABC123");
+        TextField metinKutusuPlaka = new TextField();
+        metinKutusuPlaka.setPromptText("Örn: 34ABC123");
 
-        TextField tfSaat = new TextField();
-        tfSaat.setPromptText("Örn: 11.45");
+        TextField metinKutusuSaat = new TextField();
+        metinKutusuSaat.setPromptText("Örn: 11.45");
 
-        ComboBox<String> cbTip = new ComboBox<>();
-        cbTip.getItems().addAll("1 - Ağır Vasıta", "2 - Otomobil");
-        cbTip.getSelectionModel().selectFirst();
+        ComboBox<String> secimKutusuTip = new ComboBox<>();
+        secimKutusuTip.getItems().addAll("1 - Ağır Vasıta", "2 - Otomobil");
+        secimKutusuTip.getSelectionModel().selectFirst();
 
-        Button btnEkle = new Button("ARAÇ KAYDET");
-        btnEkle.setPrefHeight(42);
-        btnEkle.setStyle("""
+        Button butonEkle = new Button("ARAÇ KAYDET");
+        butonEkle.setPrefHeight(42);
+        butonEkle.setStyle("""
             -fx-background-color: linear-gradient(to right, #0284c7, #1d4ed8);
             -fx-text-fill: white;
             -fx-font-size: 14px;
@@ -81,52 +81,52 @@ public class LimanArayuz extends Application {
             -fx-cursor: hand;
         """);
 
-        btnEkle.setOnAction(e -> {
-            String plaka = tfPlaka.getText().trim().toUpperCase();
-            String saatStr = tfSaat.getText().trim();
-            int tip = cbTip.getSelectionModel().getSelectedIndex() + 1;
+        butonEkle.setOnAction(etkinlik -> {
+            String plaka = metinKutusuPlaka.getText().trim().toUpperCase();
+            String saatMetni = metinKutusuSaat.getText().trim();
+            int tip = secimKutusuTip.getSelectionModel().getSelectedIndex() + 1;
 
-            if (plaka.isEmpty() || saatStr.isEmpty()) {
-                log.appendText("HATA: Plaka ve saat boş bırakılamaz!\n");
+            if (plaka.isEmpty() || saatMetni.isEmpty()) {
+                gunlukAlani.appendText("HATA: Plaka ve saat boş bırakılamaz!\n");
                 return;
             }
 
             try {
-                double saat = Double.parseDouble(saatStr);
+                double saat = Double.parseDouble(saatMetni);
                 motor.aracEkle(plaka, saat, tip);
-                tfPlaka.clear();
-                tfSaat.clear();
-            } catch (NumberFormatException ex) {
-                log.appendText("HATA: Geçersiz saat formatı!\n");
+                metinKutusuPlaka.clear();
+                metinKutusuSaat.clear();
+            } catch (NumberFormatException istisna) {
+                gunlukAlani.appendText("HATA: Geçersiz saat formatı!\n");
             }
         });
 
-        GridPane form = new GridPane();
-        form.setHgap(18);
-        form.setVgap(10);
+        GridPane formDizeni = new GridPane();
+        formDizeni.setHgap(18);
+        formDizeni.setVgap(10);
 
-        form.add(lblPlaka, 0, 0);
-        form.add(lblSaat, 1, 0);
-        form.add(lblTip, 2, 0);
+        formDizeni.add(etiketPlaka, 0, 0);
+        formDizeni.add(etiketSaat, 1, 0);
+        formDizeni.add(etiketTip, 2, 0);
 
-        form.add(tfPlaka, 0, 1);
-        form.add(tfSaat, 1, 1);
-        form.add(cbTip, 2, 1);
-        form.add(btnEkle, 3, 1);
+        formDizeni.add(metinKutusuPlaka, 0, 1);
+        formDizeni.add(metinKutusuSaat, 1, 1);
+        formDizeni.add(secimKutusuTip, 2, 1);
+        formDizeni.add(butonEkle, 3, 1);
 
-        VBox vehiclePanel = new VBox(14, title, form);
-        vehiclePanel.setPadding(new Insets(20));
-        vehiclePanel.setMaxWidth(720);
-        vehiclePanel.setStyle("""
+        VBox aracPaneli = new VBox(14, baslik, formDizeni);
+        aracPaneli.setPadding(new Insets(20));
+        aracPaneli.setMaxWidth(720);
+        aracPaneli.setStyle("""
             -fx-background-color: rgba(2,6,23,0.82);
             -fx-background-radius: 14;
             -fx-border-color: #0284c7;
             -fx-border-radius: 14;
         """);
 
-        Button btnSimule = new Button("▶  SİMÜLASYONU BAŞLAT");
-        btnSimule.setPrefSize(360, 55);
-        btnSimule.setStyle("""
+        Button butonSimuleEt = new Button("▶  SİMÜLASYONU BAŞLAT");
+        butonSimuleEt.setPrefSize(360, 55);
+        butonSimuleEt.setStyle("""
             -fx-background-color: linear-gradient(to right, #15803d, #16a34a);
             -fx-text-fill: white;
             -fx-font-size: 20px;
@@ -134,131 +134,131 @@ public class LimanArayuz extends Application {
             -fx-background-radius: 12;
             -fx-cursor: hand;
         """);
-        btnSimule.setOnAction(e -> {
-            log.clear();
+        butonSimuleEt.setOnAction(etkinlik -> {
+            gunlukAlani.clear();
             motor.calistir();
         });
 
-        Label raporTitle = new Label("OPERASYON SONUÇ RAPORU");
-        raporTitle.setStyle("""
+        Label raporBasligi = new Label("OPERASYON SONUÇ RAPORU");
+        raporBasligi.setStyle("""
             -fx-text-fill: white;
             -fx-font-size: 18px;
             -fx-font-weight: bold;
         """);
 
-        VBox raporPanel = new VBox(10, raporTitle, log);
-        raporPanel.setPadding(new Insets(16));
-        raporPanel.setStyle("""
+        VBox raporPaneli = new VBox(10, raporBasligi, gunlukAlani);
+        raporPaneli.setPadding(new Insets(16));
+        raporPaneli.setStyle("""
             -fx-background-color: rgba(2,6,23,0.65);
             -fx-background-radius: 14;
             -fx-border-color: #0284c7;
             -fx-border-radius: 14;
         """);
 
-        VBox.setVgrow(log, Priority.ALWAYS);
-        VBox.setVgrow(raporPanel, Priority.ALWAYS);
+        VBox.setVgrow(gunlukAlani, Priority.ALWAYS);
+        VBox.setVgrow(raporPaneli, Priority.ALWAYS);
 
-        VBox ui = new VBox(18, vehiclePanel, btnSimule, raporPanel);
-        ui.setPadding(new Insets(22));
+        VBox kullanıcıArayuzu = new VBox(18, aracPaneli, butonSimuleEt, raporPaneli);
+        kullanıcıArayuzu.setPadding(new Insets(22));
 
-        StackPane root = new StackPane(seaCanvas, ui);
+        StackPane kokPanel = new StackPane(denizTuvali, kullanıcıArayuzu);
 
-        seaCanvas.widthProperty().bind(root.widthProperty());
-        seaCanvas.heightProperty().bind(root.heightProperty());
+        denizTuvali.widthProperty().bind(kokPanel.widthProperty());
+        denizTuvali.heightProperty().bind(kokPanel.heightProperty());
 
-        stage.setScene(new Scene(root, 1100, 820));
-        stage.setTitle("Liman Feribot Simülasyonu");
-        stage.show();
+        sahne.setScene(new Scene(kokPanel, 1100, 820));
+        sahne.setTitle("Liman Feribot Simülasyonu");
+        sahne.show();
     }
 
-    private void drawSea(Canvas canvas, double t) {
-        GraphicsContext gc = canvas.getGraphicsContext2D();
+    private void denizCiz(Canvas tuval, double t) {
+        GraphicsContext grafikIcerigi = tuval.getGraphicsContext2D();
 
-        double w = canvas.getWidth();
-        double h = canvas.getHeight();
+        double genislik = tuval.getWidth();
+        double yukseklik = tuval.getHeight();
 
-        gc.setFill(Color.rgb(3, 7, 18));
-        gc.fillRect(0, 0, w, h);
+        grafikIcerigi.setFill(Color.rgb(3, 7, 18));
+        grafikIcerigi.fillRect(0, 0, genislik, yukseklik);
 
-        gc.setFill(Color.rgb(8, 22, 42));
-        gc.fillRect(0, 0, w, h);
+        grafikIcerigi.setFill(Color.rgb(8, 22, 42));
+        grafikIcerigi.fillRect(0, 0, genislik, yukseklik);
 
-        gc.setStroke(Color.rgb(80, 180, 255, 0.22));
-        gc.setLineWidth(2);
+        grafikIcerigi.setStroke(Color.rgb(80, 180, 255, 0.22));
+        grafikIcerigi.setLineWidth(2);
 
-        for (int y = 240; y < h; y += 28) {
-            gc.beginPath();
+        for (int koordinatY = 240; koordinatY < yukseklik; koordinatY += 28) {
+            grafikIcerigi.beginPath();
 
-            for (int x = 0; x <= w; x += 12) {
-                double wave =
-                        Math.sin((x * 0.025) + t + y * 0.03) * 14
-                                + Math.sin((x * 0.045) - t * 1.7) * 7;
+            for (int koordinatX = 0; koordinatX <= genislik; koordinatX += 12) {
+                double dalgaYüksekligi =
+                        Math.sin((koordinatX * 0.025) + t + koordinatY * 0.03) * 14
+                                + Math.sin((koordinatX * 0.045) - t * 1.7) * 7;
 
-                double yy = y + wave;
+                double yeniY = koordinatY + dalgaYüksekligi;
 
-                if (x == 0) {
-                    gc.moveTo(x, yy);
+                if (koordinatX == 0) {
+                    grafikIcerigi.moveTo(koordinatX, yeniY);
                 } else {
-                    gc.lineTo(x, yy);
+                    grafikIcerigi.lineTo(koordinatX, yeniY);
                 }
             }
 
-            gc.stroke();
+            grafikIcerigi.stroke();
         }
 
-        gc.setStroke(Color.rgb(180, 230, 255, 0.35));
-        gc.setLineWidth(1.2);
+        grafikIcerigi.setStroke(Color.rgb(180, 230, 255, 0.35));
+        grafikIcerigi.setLineWidth(1.2);
 
         for (int i = 0; i < 18; i++) {
-            double x = (i * 90 + t * 70) % (w + 120) - 120;
-            double y = 350 + Math.sin(t + i) * 80 + i * 18;
-            gc.strokeLine(x, y, x + 70, y + 8);
+            double koordinatX = (i * 90 + t * 70) % (genislik + 120) - 120;
+            double koordinatY = 350 + Math.sin(t + i) * 80 + i * 18;
+            grafikIcerigi.strokeLine(koordinatX, koordinatY, koordinatX + 70, koordinatY + 8);
         }
 
-        gc.setFill(Color.rgb(255, 255, 255, 0.08));
+        grafikIcerigi.setFill(Color.rgb(255, 255, 255, 0.08));
 
         for (int i = 0; i < 40; i++) {
-            double x = (i * 53 + t * 120) % w;
-            double y = 330 + ((i * 37) % 420);
-            gc.fillOval(x, y, 3, 3);
+            double koordinatX = (i * 53 + t * 120) % genislik;
+            double koordinatY = 330 + ((i * 37) % 420);
+            grafikIcerigi.fillOval(koordinatX, koordinatY, 3, 3);
         }
 
-        gc.setStroke(Color.rgb(180, 220, 255, 0.25));
-        gc.setLineWidth(1);
+        grafikIcerigi.setStroke(Color.rgb(180, 220, 255, 0.25));
+        grafikIcerigi.setLineWidth(1);
 
         for (int i = 0; i < 20; i++) {
-            double x = (i * 80 + t * 90) % w;
-            gc.strokeLine(x, 0, x - 30, h);
+            double koordinatX = (i * 80 + t * 90) % genislik;
+            grafikIcerigi.strokeLine(koordinatX, 0, koordinatX - 30, yukseklik);
         }
 
-        double shipY = 230 + Math.sin(t) * 8;
+        double gemiY = 230 + Math.sin(t) * 8;
 
-        gc.setFill(Color.rgb(240, 248, 255, 0.96));
-        gc.fillRect(w - 330, shipY, 230, 45);
+        grafikIcerigi.setFill(Color.rgb(240, 248, 255, 0.96));
+        grafikIcerigi.fillRect(genislik - 330, gemiY, 230, 45);
 
-        gc.setFill(Color.rgb(255, 255, 255, 0.98));
-        gc.fillRect(w - 285, shipY - 45, 130, 48);
+        grafikIcerigi.setFill(Color.rgb(255, 255, 255, 0.98));
+        grafikIcerigi.fillRect(genislik - 285, gemiY - 45, 130, 48);
 
-        gc.setFill(Color.rgb(220, 230, 240, 0.98));
-        gc.fillPolygon(
-                new double[]{w - 350, w - 75, w - 115, w - 315},
-                new double[]{shipY + 45, shipY + 45, shipY + 85, shipY + 85},
+        grafikIcerigi.setFill(Color.rgb(220, 230, 240, 0.98));
+        grafikIcerigi.fillPolygon(
+                new double[]{genislik - 350, genislik - 75, genislik - 115, genislik - 315},
+                new double[]{gemiY + 45, gemiY + 45, gemiY + 85, gemiY + 85},
                 4
         );
 
-        gc.setStroke(Color.rgb(255, 255, 255, 0.95));
-        gc.setLineWidth(2);
-        gc.strokeLine(w - 220, shipY - 45, w - 220, shipY - 110);
+        grafikIcerigi.setStroke(Color.rgb(255, 255, 255, 0.95));
+        grafikIcerigi.setLineWidth(2);
+        grafikIcerigi.strokeLine(genislik - 220, gemiY - 45, genislik - 220, gemiY - 110);
 
-        gc.setFill(Color.rgb(255, 255, 200, 0.95));
+        grafikIcerigi.setFill(Color.rgb(255, 255, 200, 0.95));
 
         for (int i = 0; i < 5; i++) {
-            gc.fillOval(w - 270 + i * 24, shipY - 25, 8, 8);
+            grafikIcerigi.fillOval(genislik - 270 + i * 24, gemiY - 25, 8, 8);
         }
 
-        gc.setStroke(Color.rgb(255, 255, 255, 0.55));
-        gc.setLineWidth(1.5);
-        gc.strokeLine(w - 250, shipY - 110, w - 180, shipY - 60);
+        grafikIcerigi.setStroke(Color.rgb(255, 255, 255, 0.55));
+        grafikIcerigi.setLineWidth(1.5);
+        grafikIcerigi.strokeLine(genislik - 250, gemiY - 110, genislik - 180, gemiY - 60);
     }
 
     public static void main(String[] args) {
